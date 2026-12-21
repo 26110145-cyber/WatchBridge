@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "WatchMapsBridge"
+rootProject.name = "WatchBridge"
 include(":app")
