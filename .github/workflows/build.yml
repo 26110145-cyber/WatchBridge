@@ -22,7 +22,7 @@ jobs:
       - name: Unzip WatchBridge v2
         run: |
           rm -rf extracted
-          unzip -o WatchBridge_v2_Fixed.zip -d extracted
+          unzip -o WatchBridge_v2_Android_Project.zip -d extracted
       - name: Build Debug APK
         working-directory: extracted/WatchBridge
         run: gradle assembleDebug
