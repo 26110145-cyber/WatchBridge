@@ -19,10 +19,42 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Unzip WatchBridge v2
+      - name: Unzip WatchBridge
         run: |
           rm -rf extracted
-          unzip -o WatchBridge_v2_Android_Project.zip -d extracted
+          ZIP_FILE=$(ls -t WatchBridge*.zip | head -n 1)
+          echo "Using zip: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d extracted
+      - name: Auto-fix Kotlin escape bugs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          bs = chr(92)
+          dq = chr(34)
+          sq = chr(39)
+
+          base = Path("extracted/WatchBridge/app/src/main/java/com/example/watchmapsbridge")
+
+          ap = base / "AppPrefs.kt"
+          s = ap.read_text(encoding="utf-8")
+          s = s.replace(sq*3 + ".code", sq + bs + sq + sq + ".code")
+          s = s.replace("Regex(" + dq + bs + "s+" + dq + ")", "Regex(" + dq + bs + bs + "s+" + dq + ")")
+          ap.write_text(s, encoding="utf-8")
+
+          br = base / "BriefRepository.kt"
+          s = br.read_text(encoding="utf-8")
+          s = s.replace("&quot;" + dq + ", " + dq*3 + ")", "&quot;" + dq + ", " + dq + bs + dq + dq + ")")
+          s = s.replace("Regex(" + dq + bs + "s+" + dq + ")", "Regex(" + dq + bs + bs + "s+" + dq + ")")
+          br.write_text(s, encoding="utf-8")
+
+          cp = base / "ui/Components.kt"
+          s = cp.read_text(encoding="utf-8")
+          s = s.replace("bật " + dq + "Sáng màn hình" + dq + ".", "bật " + bs + dq + "Sáng màn hình" + bs + dq + ".")
+          s = s.replace("thành " + dq + "Không hạn chế" + dq + " để", "thành " + bs + dq + "Không hạn chế" + bs + dq + " để")
+          cp.write_text(s, encoding="utf-8")
+
+          print("Auto-fix complete!")
+          PY
       - name: Build Debug APK
         working-directory: extracted/WatchBridge
         run: gradle assembleDebug
